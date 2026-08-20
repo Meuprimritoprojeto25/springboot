@@ -4,12 +4,14 @@ import br.com.correios.service.PostalService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api")
+@Tag(name = "Operações postais", description = "CRUD de clientes, endereços, agências, funcionários, serviços, encomendas e eventos de rastreio.")
 public class PostalController {
     private final PostalService service;
 

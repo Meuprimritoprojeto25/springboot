@@ -14,6 +14,12 @@ Abra `http://localhost:8080/` para a central visual e rastreie o objeto de demon
 
 Na primeira inicialização, Flyway cria o esquema (`V1`) e carrega os dados demonstrativos (`V2`). O banco é salvo em `./data/correios.*`. Para reiniciar uma base limpa, pare a aplicação e remova somente o diretório `data/`; as migrações serão aplicadas novamente na próxima execução.
 
+## Swagger / OpenAPI
+
+Após iniciar a aplicação, abra **http://localhost:8080/swagger-ui.html**. A interface Swagger lista todos os endpoints, seus contratos de requisição/resposta e permite executá-los pelo botão **Try it out**, sem necessidade de frontend.
+
+O documento OpenAPI em JSON também está disponível em **http://localhost:8080/v3/api-docs**, para importação em clientes compatíveis.
+
 ## Recursos e CRUDs
 
 Cada recurso possui `GET /api/recurso`, `GET /api/recurso/{id}`, `POST /api/recurso`, `PUT /api/recurso/{id}` e `DELETE /api/recurso/{id}`:
