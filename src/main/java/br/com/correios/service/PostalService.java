@@ -125,6 +125,9 @@ public class PostalService {
     @Transactional
     public ApiDtos.ShipmentResponse createShipment(ApiDtos.ShipmentRequest r) {
         ShipmentStatus status = r.status() == null ? ShipmentStatus.POSTED : r.status();
+        if (status != ShipmentStatus.POSTED) {
+            throw new IllegalArgumentException("Uma nova remessa deve iniciar com o status POSTED.");
+        }
         Shipment shipment = new Shipment(clean(r.trackingCode()).toUpperCase(), required(addresses, r.senderAddressId(), "Endereço de remetente"),
                 required(addresses, r.recipientAddressId(), "Endereço de destinatário"), operationalService(r.serviceTypeId()),
                 operationalBranch(r.originBranchId()), operationalBranch(r.destinationBranchId()), status, r.declaredValue(), r.weightGrams(), r.expectedDeliveryDate());
@@ -138,6 +141,7 @@ public class PostalService {
         Shipment s = required(shipments, id, "Remessa");
         ShipmentStatus status = r.status() == null ? s.getStatus() : r.status();
         boolean statusChanged = status != s.getStatus();
+        if (statusChanged) validateTransition(s.getStatus(), status);
         s.update(clean(r.trackingCode()).toUpperCase(), required(addresses, r.senderAddressId(), "Endereço de remetente"),
                 required(addresses, r.recipientAddressId(), "Endereço de destinatário"), operationalService(r.serviceTypeId()),
                 operationalBranch(r.originBranchId()), operationalBranch(r.destinationBranchId()), status, r.declaredValue(), r.weightGrams(), r.expectedDeliveryDate());
@@ -158,27 +162,43 @@ public class PostalService {
     @Transactional
     public ApiDtos.TrackingEventResponse createTrackingEvent(ApiDtos.TrackingEventRequest r) {
         Shipment shipment = required(shipments, r.shipmentId(), "Remessa");
-        shipment.updateStatus(r.status());
-        shipments.saveAndFlush(shipment);
-        return ApiDtos.TrackingEventResponse.from(events.saveAndFlush(new TrackingEvent(shipment, r.status(), clean(r.location()), clean(r.description()), r.occurredAt())));
+        List<TrackingEvent> history = eventHistory(shipment.getId());
+        if (!history.isEmpty() && r.occurredAt().isBefore(history.getLast().getOccurredAt())) {
+            throw new IllegalArgumentException("O evento não pode ser anterior ao último evento de rastreio.");
+        }
+        validateTransition(shipment.getStatus(), r.status());
+        TrackingEvent saved = events.saveAndFlush(new TrackingEvent(shipment, r.status(), clean(r.location()), clean(r.description()), r.occurredAt()));
+        synchronizeShipmentStatus(shipment);
+        return ApiDtos.TrackingEventResponse.from(saved);
     }
     @Transactional
     public ApiDtos.TrackingEventResponse updateTrackingEvent(Long id, ApiDtos.TrackingEventRequest r) {
         TrackingEvent event = required(events, id, "Evento de rastreio");
+        Shipment previousShipment = event.getShipment();
         Shipment shipment = required(shipments, r.shipmentId(), "Remessa");
         event.update(shipment, r.status(), clean(r.location()), clean(r.description()), r.occurredAt());
-        shipment.updateStatus(r.status());
-        shipments.saveAndFlush(shipment);
-        return ApiDtos.TrackingEventResponse.from(events.saveAndFlush(event));
+        TrackingEvent saved = events.saveAndFlush(event);
+        validateTrackingHistory(previousShipment);
+        if (!previousShipment.getId().equals(shipment.getId())) validateTrackingHistory(shipment);
+        synchronizeShipmentStatus(previousShipment);
+        if (!previousShipment.getId().equals(shipment.getId())) synchronizeShipmentStatus(shipment);
+        return ApiDtos.TrackingEventResponse.from(saved);
     }
     @Transactional
-    public void deleteTrackingEvent(Long id) { events.delete(required(events, id, "Evento de rastreio")); events.flush(); }
+    public void deleteTrackingEvent(Long id) {
+        TrackingEvent event = required(events, id, "Evento de rastreio");
+        Shipment shipment = event.getShipment();
+        events.delete(event);
+        events.flush();
+        validateTrackingHistory(shipment);
+        synchronizeShipmentStatus(shipment);
+    }
     @Transactional(readOnly = true)
     public ApiDtos.TrackingResponse tracking(String code) {
         Shipment shipment = shipments.findByTrackingCode(code.trim().toUpperCase())
                 .orElseThrow(() -> new ResourceNotFoundException("Não há remessa para o código de rastreio informado."));
         return new ApiDtos.TrackingResponse(ApiDtos.ShipmentResponse.from(shipment),
-                events.findByShipmentIdOrderByOccurredAtAsc(shipment.getId()).stream().map(ApiDtos.TrackingEventResponse::from).toList());
+                eventHistory(shipment.getId()).stream().map(ApiDtos.TrackingEventResponse::from).toList());
     }
 
     private Customer customerOrNull(Long id) { return id == null ? null : required(customers, id, "Cliente"); }
@@ -191,6 +211,42 @@ public class PostalService {
         PostalBranch branch = required(branches, id, "Agência");
         if (!branch.isActive()) throw new IllegalArgumentException("A agência informada está inativa.");
         return branch;
+    }
+    private List<TrackingEvent> eventHistory(Long shipmentId) {
+        return events.findByShipmentIdOrderByOccurredAtAscIdAsc(shipmentId);
+    }
+    private void synchronizeShipmentStatus(Shipment shipment) {
+        List<TrackingEvent> history = eventHistory(shipment.getId());
+        ShipmentStatus currentStatus = history.isEmpty() ? ShipmentStatus.POSTED : history.getLast().getStatus();
+        if (shipment.getStatus() != currentStatus) {
+            shipment.updateStatus(currentStatus);
+            shipments.saveAndFlush(shipment);
+        }
+    }
+    private void validateTrackingHistory(Shipment shipment) {
+        ShipmentStatus previous = null;
+        for (TrackingEvent event : eventHistory(shipment.getId())) {
+            if (previous == null) {
+                if (event.getStatus() != ShipmentStatus.POSTED) {
+                    throw new IllegalArgumentException("O primeiro evento de uma remessa deve ter o status POSTED.");
+                }
+            } else {
+                validateTransition(previous, event.getStatus());
+            }
+            previous = event.getStatus();
+        }
+    }
+    private void validateTransition(ShipmentStatus current, ShipmentStatus next) {
+        if (current == next) return;
+        boolean valid = switch (current) {
+            case POSTED -> next == ShipmentStatus.IN_TRANSIT || next == ShipmentStatus.RETURNED || next == ShipmentStatus.CANCELLED;
+            case IN_TRANSIT -> next == ShipmentStatus.OUT_FOR_DELIVERY || next == ShipmentStatus.RETURNED || next == ShipmentStatus.CANCELLED;
+            case OUT_FOR_DELIVERY -> next == ShipmentStatus.DELIVERED || next == ShipmentStatus.RETURNED;
+            case DELIVERED, RETURNED, CANCELLED -> false;
+        };
+        if (!valid) {
+            throw new IllegalArgumentException("Transição de status inválida: " + current + " para " + next + ".");
+        }
     }
     private <T> T required(JpaRepository<T, Long> repository, Long id, String resource) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException(resource, id));

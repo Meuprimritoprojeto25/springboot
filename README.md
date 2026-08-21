@@ -20,6 +20,13 @@ Após iniciar a aplicação, abra **http://localhost:8080/swagger-ui.html**. A i
 
 O documento OpenAPI em JSON também está disponível em **http://localhost:8080/v3/api-docs**, para importação em clientes compatíveis.
 
+## Operação e integridade
+
+- A verificação de disponibilidade está em **http://localhost:8080/actuator/health** e os metadados da aplicação em `/actuator/info`.
+- O status da encomenda respeita o fluxo `POSTED → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED`, com alternativas de devolução ou cancelamento quando aplicáveis. Cada alteração gera um evento de rastreio.
+- Eventos são ordenados por data e identificador; o primeiro evento é obrigatoriamente `POSTED`. A API rejeita transições impossíveis e eventos retroativos, preservando um histórico consistente.
+- As restrições de banco, validação HTTP e respostas `ProblemDetail` cobrem dados obrigatórios, formatos, unicidade, referências e conflitos de remoção.
+
 ## Recursos e CRUDs
 
 Cada recurso possui `GET /api/recurso`, `GET /api/recurso/{id}`, `POST /api/recurso`, `PUT /api/recurso/{id}` e `DELETE /api/recurso/{id}`:

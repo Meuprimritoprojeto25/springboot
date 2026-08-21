@@ -26,6 +26,24 @@ server:
   error:
     include-message: never
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Correios API
+    description: API de operações postais
+    version: 1.0.0
+
 springdoc:
   api-docs:
     enabled: true
