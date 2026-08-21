@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Correios API | Central operacional</title>
+  <style>
+    :root { --blue:#123d73; --sky:#0077b6; --yellow:#ffcc05; --ink:#17324d; --muted:#64748b; --line:#dbe5ef; --soft:#f5f8fc; }
+    * { box-sizing:border-box } body { margin:0; color:var(--ink); background:var(--soft); font:16px/1.5 Arial,sans-serif }
+    header { color:white; padding:48px max(24px,calc((100% - 1120px)/2)); background:linear-gradient(120deg,#092c59,#1265a5) }
+    .brand { display:flex; align-items:center; gap:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase }
+    .mark { display:inline-grid; place-items:center; background:var(--yellow); color:#123d73; width:38px;height:38px;border-radius:9px;font-size:20px }
+    h1 { font-size:clamp(2rem,5vw,3.2rem); margin:22px 0 8px; max-width:740px; line-height:1.1 }
+    header p { max-width:650px; opacity:.88; margin:0 }
+    main { max-width:1120px; padding:32px 24px 48px; margin:auto }
+    .grid { display:grid; grid-template-columns:1.35fr .9fr; gap:22px; margin-bottom:22px }
+    .card { background:white;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 3px 14px #17324d0c }
+    h2 { margin:0 0 8px; font-size:1.25rem } .hint { color:var(--muted); margin:0 0 18px }
+    form { display:flex;gap:10px } input { min-width:0;flex:1;border:1px solid #b9c9d9;border-radius:8px;padding:11px 12px;font:inherit }
+    button { cursor:pointer;border:0;border-radius:8px;background:var(--blue);color:#fff;padding:11px 17px;font-weight:bold;font:inherit }
+    button:hover { background:var(--sky) } #result { margin-top:17px; min-height:28px }
+    .event { border-left:3px solid var(--sky);padding:8px 12px;margin:10px 0;background:#f7fbff } .event small { color:var(--muted);display:block }
+    .metrics { display:grid;grid-template-columns:repeat(2,1fr);gap:12px } .metric { border:1px solid var(--line);border-radius:10px;padding:15px }
+    .metric strong { display:block;font-size:1.65rem;color:var(--blue) } .metric span { color:var(--muted);font-size:.9rem }
+    .table-wrap { overflow:auto } table { border-collapse:collapse;width:100%;font-size:.93rem } th,td { padding:11px 9px;text-align:left;border-bottom:1px solid var(--line) }
+    th { color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em } .tag { display:inline-block;background:#e6f3ff;color:#075f9e;border-radius:99px;padding:2px 8px;font-size:.78rem;font-weight:bold }
+    code { background:#eef3f8;padding:2px 5px;border-radius:4px } .links { display:flex;flex-wrap:wrap;gap:8px;margin-top:14px } a { color:#075f9e }
+    footer { text-align:center;color:var(--muted);padding:8px 24px 32px;font-size:.88rem }
+    @media(max-width:720px) { header { padding:34px 24px }.grid { grid-template-columns:1fr } form { flex-direction:column } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark">✉</span> Correios API</div>
+    <h1>Central de operações postais</h1>
+    <p>Gestão de clientes, endereços, agências, equipes, serviços, encomendas e eventos de rastreamento.</p>
+  </header>
+  <main>
+    <section class="grid">
+      <article class="card">
+        <h2>Rastrear objeto</h2>
+        <p class="hint">Consulte o histórico completo por código de rastreio.</p>
+        <form id="tracking-form"><input id="code" value="BR123456789SP" aria-label="Código de rastreio" required><button>Rastrear</button></form>
+        <div id="result" aria-live="polite">Carregando objeto demonstrativo…</div>
+      </article>
+      <aside class="card">
+        <h2>Visão da base</h2>
+        <p class="hint">Dados de demonstração carregados pelas migrações.</p>
+        <div class="metrics">
+          <div class="metric"><strong id="shipments">—</strong><span>encomendas</span></div>
+          <div class="metric"><strong id="customers">—</strong><span>clientes</span></div>
+          <div class="metric"><strong id="branches">—</strong><span>agências</span></div>
+          <div class="metric"><strong id="services">—</strong><span>serviços</span></div>
+        </div>
+      </aside>
+    </section>
+    <section class="card">
+      <h2>Recursos REST disponíveis</h2>
+      <p class="hint">Todos os recursos abaixo oferecem operações de listar, consultar por id, criar, atualizar e excluir.</p>
+      <div class="table-wrap"><table><thead><tr><th>Recurso</th><th>Base</th><th>Uso</th></tr></thead>
+      <tbody>
+        <tr><td>Clientes</td><td><code>/api/customers</code></td><td>Remetentes e destinatários</td></tr>
+        <tr><td>Endereços</td><td><code>/api/addresses</code></td><td>Locais de coleta e entrega</td></tr>
+        <tr><td>Agências</td><td><code>/api/branches</code></td><td>Unidades postais</td></tr>
+        <tr><td>Funcionários</td><td><code>/api/employees</code></td><td>Equipe operacional</td></tr>
+        <tr><td>Serviços</td><td><code>/api/service-types</code></td><td>SEDEX, PAC e tarifas</td></tr>
+        <tr><td>Encomendas</td><td><code>/api/shipments</code></td><td>Postagem e situação</td></tr>
+        <tr><td>Eventos</td><td><code>/api/tracking-events</code></td><td>Histórico de rastreio</td></tr>
+      </tbody></table></div>
+      <div class="links"><a href="/swagger-ui.html">Testar API no Swagger</a><a href="/api/shipments">Ver encomendas (JSON)</a><a href="/h2-console">Console H2</a></div>
+    </section>
+  </main>
+  <footer>Correios API · Java 21 · Spring Boot · dados locais persistidos em H2</footer>
+  <script>
+    const $ = id => document.getElementById(id);
+    async function get(path) { const response = await fetch(path); if (!response.ok) throw new Error((await response.json()).detail || 'Não foi possível consultar a API.'); return response.json(); }
+    async function track(code) {
+      const box = $('result'); box.textContent = 'Consultando rastreio…';
+      try {
+        const data = await get('/api/shipments/tracking/' + encodeURIComponent(code));
+        box.innerHTML = `<strong>${data.shipment.trackingCode}</strong> <span class="tag">${data.shipment.status}</span>` +
+          data.events.map(e => `<div class="event"><b>${e.status}</b> · ${e.location}<small>${e.description} — ${new Date(e.occurredAt).toLocaleString('pt-BR')}</small></div>`).join('');
+      } catch (error) { box.textContent = error.message; }
+    }
+    $('tracking-form').addEventListener('submit', event => { event.preventDefault(); track($('code').value); });
+    Promise.all([get('/api/shipments'),get('/api/customers'),get('/api/branches'),get('/api/service-types')])
+      .then(([a,b,c,d]) => { $('shipments').textContent=a.length; $('customers').textContent=b.length; $('branches').textContent=c.length; $('services').textContent=d.length; })
+      .catch(() => { ['shipments','customers','branches','services'].forEach(id => $(id).textContent='!'); });
+    track($('code').value);
+  </script>
+</body>
+</html>
