@@ -5,6 +5,7 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.List;
 
 /**
@@ -110,4 +111,46 @@ public final class ApiDtos {
         }
     }
     public record TrackingResponse(ShipmentResponse shipment, List<TrackingEventResponse> events) {}
+
+    public record PickupRequestRequest(
+            @NotNull Long customerId, @NotNull Long addressId, @NotNull Long branchId, @NotNull @FutureOrPresent LocalDate scheduledDate,
+            @NotBlank @Size(max = 50) String timeWindow, @Positive int packageCount, @Positive int estimatedWeightGrams,
+            @Size(max = 500) String notes) {}
+    public record PickupStatusRequest(@NotNull PickupStatus status) {}
+    public record PickupRequestResponse(Long id, Long customerId, Long addressId, Long branchId, LocalDate scheduledDate,
+                                        String timeWindow, int packageCount, int estimatedWeightGrams, PickupStatus status,
+                                        String notes, LocalDateTime collectedAt, LocalDateTime createdAt, LocalDateTime updatedAt) {
+        public static PickupRequestResponse from(PickupRequest pickup) {
+            return new PickupRequestResponse(pickup.getId(), pickup.getCustomer().getId(), pickup.getAddress().getId(),
+                    pickup.getBranch().getId(), pickup.getScheduledDate(), pickup.getTimeWindow(), pickup.getPackageCount(),
+                    pickup.getEstimatedWeightGrams(), pickup.getStatus(), pickup.getNotes(), pickup.getCollectedAt(),
+                    pickup.getCreatedAt(), pickup.getUpdatedAt());
+        }
+    }
+
+    public record DeliveryAttemptRequest(
+            @NotNull Long shipmentId, @Positive int attemptNumber, @NotNull DeliveryAttemptOutcome outcome,
+            @NotNull LocalDateTime occurredAt, @Size(max = 150) String recipientName, @Size(max = 500) String observations) {}
+    public record DeliveryAttemptResponse(Long id, Long shipmentId, int attemptNumber, DeliveryAttemptOutcome outcome,
+                                          LocalDateTime occurredAt, String recipientName, String observations,
+                                          LocalDateTime createdAt, LocalDateTime updatedAt) {
+        public static DeliveryAttemptResponse from(DeliveryAttempt attempt) {
+            return new DeliveryAttemptResponse(attempt.getId(), attempt.getShipment().getId(), attempt.getAttemptNumber(),
+                    attempt.getOutcome(), attempt.getOccurredAt(), attempt.getRecipientName(), attempt.getObservations(),
+                    attempt.getCreatedAt(), attempt.getUpdatedAt());
+        }
+    }
+
+    public record QuoteRequest(
+            @NotNull Long serviceTypeId, @NotBlank @Pattern(regexp = "\\d{5}-?\\d{3}") String originPostalCode,
+            @NotBlank @Pattern(regexp = "\\d{5}-?\\d{3}") String destinationPostalCode, @Positive int weightGrams,
+            @NotNull @DecimalMin(value = "0.00") @Digits(integer = 10, fraction = 2) BigDecimal declaredValue,
+            boolean insurance, boolean deliveryConfirmation) {}
+    public record QuoteResponse(String serviceCode, String serviceName, BigDecimal basePrice, BigDecimal weightCharge,
+                                BigDecimal insuranceCharge, BigDecimal confirmationCharge, BigDecimal totalPrice,
+                                int estimatedBusinessDays, LocalDate estimatedDeliveryDate) {}
+
+    public record OperationsDashboardResponse(long totalShipments, long activeShipments, long deliveredShipments,
+                                              long scheduledPickups, long todayPickups, long totalCustomers,
+                                              long activeBranches, Map<ShipmentStatus, Long> shipmentsByStatus) {}
 }

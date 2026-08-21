@@ -4,6 +4,7 @@ import br.com.correios.service.PostalService;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import br.com.correios.domain.PickupStatus;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -59,7 +60,10 @@ public class PostalController {
     @PutMapping("/service-types/{id}") public ApiDtos.ServiceTypeResponse updateServiceType(@PathVariable Long id, @Valid @RequestBody ApiDtos.ServiceTypeRequest request) { return service.updateServiceType(id, request); }
     @DeleteMapping("/service-types/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deleteServiceType(@PathVariable Long id) { service.deleteServiceType(id); }
 
-    @GetMapping("/shipments") public List<ApiDtos.ShipmentResponse> shipments() { return service.shipments(); }
+    @GetMapping("/shipments") public List<ApiDtos.ShipmentResponse> shipments(@RequestParam(required = false) String trackingCode,
+                                                                                @RequestParam(required = false) br.com.correios.domain.ShipmentStatus status) {
+        return service.shipments(trackingCode, status);
+    }
     @GetMapping("/shipments/tracking/{code}") public ApiDtos.TrackingResponse tracking(@PathVariable String code) { return service.tracking(code); }
     @GetMapping("/shipments/{id}") public ApiDtos.ShipmentResponse shipment(@PathVariable Long id) { return service.shipment(id); }
     @PostMapping("/shipments") public ResponseEntity<ApiDtos.ShipmentResponse> createShipment(@Valid @RequestBody ApiDtos.ShipmentRequest request) {
@@ -75,6 +79,37 @@ public class PostalController {
     }
     @PutMapping("/tracking-events/{id}") public ApiDtos.TrackingEventResponse updateTrackingEvent(@PathVariable Long id, @Valid @RequestBody ApiDtos.TrackingEventRequest request) { return service.updateTrackingEvent(id, request); }
     @DeleteMapping("/tracking-events/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deleteTrackingEvent(@PathVariable Long id) { service.deleteTrackingEvent(id); }
+
+    @GetMapping("/pickup-requests")
+    public List<ApiDtos.PickupRequestResponse> pickupRequests(@RequestParam(required = false) PickupStatus status) {
+        return service.pickupRequests(status);
+    }
+    @GetMapping("/pickup-requests/{id}") public ApiDtos.PickupRequestResponse pickupRequest(@PathVariable Long id) { return service.pickupRequest(id); }
+    @PostMapping("/pickup-requests") public ResponseEntity<ApiDtos.PickupRequestResponse> createPickupRequest(@Valid @RequestBody ApiDtos.PickupRequestRequest request) {
+        ApiDtos.PickupRequestResponse response = service.createPickupRequest(request); return created("/api/pickup-requests/" + response.id(), response);
+    }
+    @PutMapping("/pickup-requests/{id}") public ApiDtos.PickupRequestResponse updatePickupRequest(@PathVariable Long id, @Valid @RequestBody ApiDtos.PickupRequestRequest request) {
+        return service.updatePickupRequest(id, request);
+    }
+    @PatchMapping("/pickup-requests/{id}/status") public ApiDtos.PickupRequestResponse updatePickupStatus(@PathVariable Long id, @Valid @RequestBody ApiDtos.PickupStatusRequest request) {
+        return service.updatePickupStatus(id, request);
+    }
+    @DeleteMapping("/pickup-requests/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deletePickupRequest(@PathVariable Long id) { service.deletePickupRequest(id); }
+
+    @GetMapping("/delivery-attempts") public List<ApiDtos.DeliveryAttemptResponse> deliveryAttempts(@RequestParam(required = false) Long shipmentId) {
+        return service.deliveryAttempts(shipmentId);
+    }
+    @GetMapping("/delivery-attempts/{id}") public ApiDtos.DeliveryAttemptResponse deliveryAttempt(@PathVariable Long id) { return service.deliveryAttempt(id); }
+    @PostMapping("/delivery-attempts") public ResponseEntity<ApiDtos.DeliveryAttemptResponse> createDeliveryAttempt(@Valid @RequestBody ApiDtos.DeliveryAttemptRequest request) {
+        ApiDtos.DeliveryAttemptResponse response = service.createDeliveryAttempt(request); return created("/api/delivery-attempts/" + response.id(), response);
+    }
+    @PutMapping("/delivery-attempts/{id}") public ApiDtos.DeliveryAttemptResponse updateDeliveryAttempt(@PathVariable Long id, @Valid @RequestBody ApiDtos.DeliveryAttemptRequest request) {
+        return service.updateDeliveryAttempt(id, request);
+    }
+    @DeleteMapping("/delivery-attempts/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deleteDeliveryAttempt(@PathVariable Long id) { service.deleteDeliveryAttempt(id); }
+
+    @PostMapping("/quotes") public ApiDtos.QuoteResponse quote(@Valid @RequestBody ApiDtos.QuoteRequest request) { return service.quote(request); }
+    @GetMapping("/operations/dashboard") public ApiDtos.OperationsDashboardResponse operationsDashboard() { return service.operationsDashboard(); }
 
     private <T> ResponseEntity<T> created(String location, T body) {
         return ResponseEntity.created(URI.create(location)).body(body);

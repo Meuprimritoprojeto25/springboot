@@ -12,7 +12,7 @@ mvn spring-boot:run
 
 Abra `http://localhost:8080/` para a central visual e rastreie o objeto de demonstração `BR123456789SP`. O console H2 está em `http://localhost:8080/h2-console`; use a JDBC URL definida em `application.yml`, usuário `sa` e senha vazia.
 
-Na primeira inicialização, Flyway cria o esquema (`V1`) e carrega os dados demonstrativos (`V2`). O banco é salvo em `./data/correios.*`. Para reiniciar uma base limpa, pare a aplicação e remova somente o diretório `data/`; as migrações serão aplicadas novamente na próxima execução.
+Na primeira inicialização, Flyway cria o esquema base e os recursos de coleta/última milha (`V1` e `V3`) e carrega dados demonstrativos (`V2` e `V4`). O banco é salvo em `./data/correios.*`. Para reiniciar uma base limpa, pare a aplicação e remova somente o diretório `data/`; as migrações serão aplicadas novamente na próxima execução.
 
 ## Swagger / OpenAPI
 
@@ -25,6 +25,8 @@ O documento OpenAPI em JSON também está disponível em **http://localhost:8080
 - A verificação de disponibilidade está em **http://localhost:8080/actuator/health** e os metadados da aplicação em `/actuator/info`.
 - O status da encomenda respeita o fluxo `POSTED → IN_TRANSIT → OUT_FOR_DELIVERY → DELIVERED`, com alternativas de devolução ou cancelamento quando aplicáveis. Cada alteração gera um evento de rastreio.
 - Eventos são ordenados por data e identificador; o primeiro evento é obrigatoriamente `POSTED`. A API rejeita transições impossíveis e eventos retroativos, preservando um histórico consistente.
+- Solicitações de coleta usam o fluxo `REQUESTED → SCHEDULED → COLLECTED`, podendo ser canceladas antes da coleta. O endereço de coleta deve pertencer ao cliente e a agência precisa estar ativa.
+- Uma tentativa de entrega com resultado `DELIVERED` ou `LOCKER_COLLECTED` só é aceita quando a remessa está `OUT_FOR_DELIVERY`; ela cria automaticamente o evento final de rastreio e conclui a remessa.
 - As restrições de banco, validação HTTP e respostas `ProblemDetail` cobrem dados obrigatórios, formatos, unicidade, referências e conflitos de remoção.
 
 ## Recursos e CRUDs
@@ -40,8 +42,51 @@ Cada recurso possui `GET /api/recurso`, `GET /api/recurso/{id}`, `POST /api/recu
 | Tipos de serviço | `/api/service-types` | Serviços, preço e prazo |
 | Encomendas | `/api/shipments` | Objetos postais e situação |
 | Eventos de rastreio | `/api/tracking-events` | Histórico de movimentações |
+| Solicitações de coleta | `/api/pickup-requests` | Agendamento, coleta e cancelamento |
+| Tentativas de entrega | `/api/delivery-attempts` | Ocorrências de última milha e comprovação |
 
 Também há consulta pública de rastreio: `GET /api/shipments/tracking/{codigo}`.
+
+### Operação, busca e precificação
+
+- `GET /api/shipments?trackingCode=BR123&status=IN_TRANSIT` filtra a fila de encomendas por código parcial e/ou status.
+- `GET /api/pickup-requests?status=SCHEDULED` consulta a agenda de coletas.
+- `GET /api/delivery-attempts?shipmentId=1` apresenta as tentativas de uma encomenda.
+- `GET /api/operations/dashboard` retorna totais operacionais, incluindo distribuição por status, coletas agendadas e unidades ativas.
+- `POST /api/quotes` simula preço e prazo de postagem, discriminando tarifa-base, peso, seguro declarado e confirmação de entrega.
+
+### Exemplo: calcular tarifa e prazo
+
+```bash
+curl -X POST http://localhost:8080/api/quotes \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "serviceTypeId": 1,
+    "originPostalCode": "01001-000",
+    "destinationPostalCode": "20040-020",
+    "weightGrams": 750,
+    "declaredValue": 150.00,
+    "insurance": true,
+    "deliveryConfirmation": true
+  }'
+```
+
+### Exemplo: agendar coleta
+
+```bash
+curl -X POST http://localhost:8080/api/pickup-requests \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "customerId": 1,
+    "addressId": 1,
+    "branchId": 1,
+    "scheduledDate": "2027-01-15",
+    "timeWindow": "08:00-12:00",
+    "packageCount": 2,
+    "estimatedWeightGrams": 1200,
+    "notes": "Retirar na portaria."
+  }'
+```
 
 ### Exemplo: cadastrar uma encomenda
 

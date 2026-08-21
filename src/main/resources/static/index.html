@@ -33,7 +33,7 @@
   <header>
     <div class="brand"><span class="mark">✉</span> Correios API</div>
     <h1>Central de operações postais</h1>
-    <p>Gestão de clientes, endereços, agências, equipes, serviços, encomendas e eventos de rastreamento.</p>
+    <p>Gestão de clientes, coletas, unidades, equipes, tarifas, encomendas, última milha e rastreamento.</p>
   </header>
   <main>
     <section class="grid">
@@ -51,6 +51,8 @@
           <div class="metric"><strong id="customers">—</strong><span>clientes</span></div>
           <div class="metric"><strong id="branches">—</strong><span>agências</span></div>
           <div class="metric"><strong id="services">—</strong><span>serviços</span></div>
+          <div class="metric"><strong id="pickups">—</strong><span>coletas agendadas</span></div>
+          <div class="metric"><strong id="active">—</strong><span>objetos em operação</span></div>
         </div>
       </aside>
     </section>
@@ -66,6 +68,10 @@
         <tr><td>Serviços</td><td><code>/api/service-types</code></td><td>SEDEX, PAC e tarifas</td></tr>
         <tr><td>Encomendas</td><td><code>/api/shipments</code></td><td>Postagem e situação</td></tr>
         <tr><td>Eventos</td><td><code>/api/tracking-events</code></td><td>Histórico de rastreio</td></tr>
+        <tr><td>Coletas</td><td><code>/api/pickup-requests</code></td><td>Agendamento e coleta domiciliar</td></tr>
+        <tr><td>Última milha</td><td><code>/api/delivery-attempts</code></td><td>Tentativas e confirmação de entrega</td></tr>
+        <tr><td>Operação</td><td><code>/api/operations/dashboard</code></td><td>Indicadores da base</td></tr>
+        <tr><td>Tarifação</td><td><code>/api/quotes</code></td><td>Simulação de preço e prazo</td></tr>
       </tbody></table></div>
       <div class="links"><a href="/swagger-ui.html">Testar API no Swagger</a><a href="/api/shipments">Ver encomendas (JSON)</a><a href="/h2-console">Console H2</a></div>
     </section>
@@ -83,9 +89,9 @@
       } catch (error) { box.textContent = error.message; }
     }
     $('tracking-form').addEventListener('submit', event => { event.preventDefault(); track($('code').value); });
-    Promise.all([get('/api/shipments'),get('/api/customers'),get('/api/branches'),get('/api/service-types')])
-      .then(([a,b,c,d]) => { $('shipments').textContent=a.length; $('customers').textContent=b.length; $('branches').textContent=c.length; $('services').textContent=d.length; })
-      .catch(() => { ['shipments','customers','branches','services'].forEach(id => $(id).textContent='!'); });
+    Promise.all([get('/api/shipments'),get('/api/customers'),get('/api/branches'),get('/api/service-types'),get('/api/operations/dashboard')])
+      .then(([a,b,c,d,ops]) => { $('shipments').textContent=a.length; $('customers').textContent=b.length; $('branches').textContent=c.length; $('services').textContent=d.length; $('pickups').textContent=ops.scheduledPickups; $('active').textContent=ops.activeShipments; })
+      .catch(() => { ['shipments','customers','branches','services','pickups','active'].forEach(id => $(id).textContent='!'); });
     track($('code').value);
   </script>
 </body>
