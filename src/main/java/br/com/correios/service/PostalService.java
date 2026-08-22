@@ -178,7 +178,7 @@ public class PostalService {
     public ApiDtos.TrackingEventResponse createTrackingEvent(ApiDtos.TrackingEventRequest r) {
         Shipment shipment = required(shipments, r.shipmentId(), "Remessa");
         List<TrackingEvent> history = eventHistory(shipment.getId());
-        if (!history.isEmpty() && r.occurredAt().isBefore(history.getLast().getOccurredAt())) {
+        if (!history.isEmpty() && r.occurredAt().isBefore(history.get(history.size() - 1).getOccurredAt())) {
             throw new IllegalArgumentException("O evento não pode ser anterior ao último evento de rastreio.");
         }
         validateTransition(shipment.getStatus(), r.status());
@@ -358,7 +358,7 @@ public class PostalService {
     }
     private void synchronizeShipmentStatus(Shipment shipment) {
         List<TrackingEvent> history = eventHistory(shipment.getId());
-        ShipmentStatus currentStatus = history.isEmpty() ? ShipmentStatus.POSTED : history.getLast().getStatus();
+        ShipmentStatus currentStatus = history.isEmpty() ? ShipmentStatus.POSTED : history.get(history.size() - 1).getStatus();
         if (shipment.getStatus() != currentStatus) {
             shipment.updateStatus(currentStatus);
             shipments.saveAndFlush(shipment);
@@ -404,7 +404,7 @@ public class PostalService {
             throw new IllegalArgumentException("Não é possível registrar tentativa para uma remessa finalizada.");
         }
         List<TrackingEvent> history = eventHistory(shipment.getId());
-        if (!history.isEmpty() && occurredAt.isBefore(history.getLast().getOccurredAt())) {
+        if (!history.isEmpty() && occurredAt.isBefore(history.get(history.size() - 1).getOccurredAt())) {
             throw new IllegalArgumentException("A tentativa de entrega não pode ser anterior ao último evento de rastreio.");
         }
         if (isSuccessfulDelivery(outcome) && shipment.getStatus() != ShipmentStatus.OUT_FOR_DELIVERY) {
