@@ -2,7 +2,7 @@ spring:
   application:
     name: correios-api
   datasource:
-    url: jdbc:h2:file:./data/correios;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE
+    url: jdbc:h2:file:./data/correios;MODE=PostgreSQL;DB_CLOSE_ON_EXIT=FALSE;NON_KEYWORDS=NUMBER,ROLE
     username: sa
     password:
     driver-class-name: org.h2.Driver
